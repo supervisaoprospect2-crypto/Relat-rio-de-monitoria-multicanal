@@ -1,0 +1,1865 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Relatório de monitoria</title>
+
+<!-- CDN libs (precisa de internet ao abrir o HTML) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+<style>
+:root{
+  --blue:#0A66FF; --blue-2:#0B4FDB;
+  --orange:#FF6A00; --orange-2:#FF8A2A;
+  --bg:#F6F8FC; --card:#FFFFFF; --text:#0E1A2B;
+  --muted:#5D6B82; --border:rgba(14,26,43,.10);
+  --shadow:0 14px 35px rgba(14,26,43,.10);
+  --radius:18px;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  background: radial-gradient(1200px 700px at 10% 0%, rgba(10,102,255,.10), transparent 60%),
+              radial-gradient(900px 600px at 90% 10%, rgba(255,106,0,.12), transparent 60%),
+              var(--bg);
+  color:var(--text);
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Helvetica Neue", sans-serif;
+  line-height:1.3;
+}
+.appShell{display:flex; min-height:100vh; width:100%;}
+.sidebar{
+  position:fixed; left:0; top:0; bottom:0; width:88px;
+  background: linear-gradient(180deg, rgba(10,102,255,.12), rgba(255,106,0,.10));
+  border-right: 1px solid rgba(14,26,43,.10);
+  backdrop-filter: blur(8px);
+  box-shadow: 10px 0 24px rgba(14,26,43,.06);
+  padding: 14px 10px;
+  display:flex; flex-direction:column; gap:10px;
+  z-index:100;
+}
+.navBtn{
+  width:100%;
+  border:1px solid rgba(14,26,43,.10);
+  background: rgba(255,255,255,.70);
+  color: var(--text);
+  border-radius: 16px;
+  padding: 10px 8px;
+  cursor:pointer;
+  font-weight: 900;
+  font-size: 12px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+  transition: transform .06s ease, filter .15s ease, background .15s ease;
+  user-select:none;
+}
+.navBtn:active{transform: translateY(1px);}
+.navBtn .ico{font-size:18px;}
+.navBtn.active{
+  background: linear-gradient(135deg, rgba(10,102,255,.95), rgba(255,106,0,.92));
+  color:#fff;
+  border-color: transparent;
+  box-shadow: 0 10px 24px rgba(14,26,43,.12);
+}
+.main{flex:1; margin-left:88px; width: calc(100% - 88px);}
+.wrap{max-width: 1280px; margin: 24px auto 48px; padding: 0 16px;}
+
+.topbar{
+  display:flex; align-items:flex-start; justify-content:space-between; gap:16px;
+  padding: 18px 18px 14px;
+  background: linear-gradient(135deg, rgba(10,102,255,.12), rgba(255,106,0,.10));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  position:relative; overflow:hidden;
+}
+.topbar::after{
+  content:""; position:absolute; inset:-2px;
+  background:
+    radial-gradient(700px 320px at 15% 0%, rgba(10,102,255,.25), transparent 60%),
+    radial-gradient(700px 320px at 95% 0%, rgba(255,106,0,.25), transparent 60%);
+  pointer-events:none; opacity:.35;
+}
+.title{position:relative; z-index:1; display:flex; flex-direction:column; gap:6px; min-width: 260px;}
+.title h1{margin:0; font-size: 22px; letter-spacing:.2px;}
+.subtitle{margin:0; color:var(--muted); font-size: 13px;}
+
+.controls{
+  margin-top: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px;
+}
+.row{display:flex; flex-wrap:wrap; gap:10px; align-items:end; justify-content:space-between;}
+.group{display:flex; flex-wrap:wrap; gap:10px; align-items:end;}
+label{display:block; font-size: 12px; color: var(--muted); margin:0 0 6px;}
+.field{min-width: 160px;}
+.input, select, textarea{
+  width:100%;
+  padding: 10px 12px;
+  border:1px solid rgba(14,26,43,.15);
+  border-radius: 12px;
+  background:#fff;
+  color:var(--text);
+  outline:none;
+  font-size:13px;
+}
+textarea{min-height: 84px; resize: vertical;}
+.input:focus, select:focus, textarea:focus{
+  border-color: rgba(10,102,255,.6);
+  box-shadow: 0 0 0 4px rgba(10,102,255,.10);
+}
+.btn{
+  border:0; cursor:pointer; border-radius:14px;
+  padding:10px 12px;
+  font-weight:700; font-size:13px;
+  display:inline-flex; align-items:center; gap:8px;
+  transition: transform .06s ease, filter .15s ease;
+  user-select:none; white-space:nowrap;
+}
+.btn:active{transform: translateY(1px);}
+.btnPrimary{background: linear-gradient(135deg, var(--blue), var(--blue-2)); color:#fff;}
+.btnOrange{background: linear-gradient(135deg, var(--orange), var(--orange-2)); color:#fff;}
+.btnGhost{background: rgba(14,26,43,.05); color: var(--text); border:1px solid rgba(14,26,43,.10);}
+.btnDanger{background: rgba(229,57,53,.10); color:#C62828; border:1px solid rgba(229,57,53,.25);}
+.btn:disabled{opacity:.55; cursor:not-allowed; filter: grayscale(.2);}
+
+.divider{height:1px; background: rgba(14,26,43,.10); margin:12px 0;}
+
+.content{
+  margin-top: 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow:hidden;
+}
+.page{display:none; padding: 14px;}
+.page.active{display:block;}
+
+.grid{display:grid; gap:12px;}
+.grid.kpis{grid-template-columns: repeat(auto-fit, minmax(190px,1fr));}
+.grid.two{grid-template-columns: 1.1fr .9fr; align-items:start;}
+.grid.charts{grid-template-columns: 1fr 1fr; align-items:start;}
+@media (max-width: 1100px){
+  .grid.kpis{grid-template-columns: repeat(2, minmax(0,1fr));}
+  .grid.two{grid-template-columns: 1fr;}
+  .grid.charts{grid-template-columns: 1fr;}
+}
+.card{
+  border:1px solid rgba(14,26,43,.10);
+  border-radius: 16px;
+  background:#fff;
+  padding:12px;
+  box-shadow: 0 10px 24px rgba(14,26,43,.06);
+}
+.cardHeader{display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:10px;}
+.cardTitle{font-weight:900; font-size:13px; margin:0; letter-spacing:.2px;}
+.cardMeta{margin:0; color:var(--muted); font-size:12px;}
+.kpi{
+  display:flex; flex-direction:column; gap:4px;
+  padding:14px;
+  border-radius:16px;
+  border:1px solid rgba(14,26,43,.10);
+  background:
+    radial-gradient(180px 120px at 15% 0%, rgba(10,102,255,.12), transparent 60%),
+    radial-gradient(180px 120px at 95% 0%, rgba(255,106,0,.14), transparent 60%),
+    #fff;
+}
+.kpiLabel{color:var(--muted); font-size:12px; font-weight:700;}
+.kpiValue{font-size:22px; font-weight:950; letter-spacing:.2px;}
+.kpiNote{font-size:12px; color:var(--muted);}
+
+.pill{
+  display:inline-flex; align-items:center; gap:8px;
+  padding:6px 10px; border-radius:999px;
+  background: rgba(10,102,255,.08);
+  border:1px solid rgba(10,102,255,.18);
+  color: var(--blue-2);
+  font-size:12px; font-weight:800; white-space:nowrap;
+}
+.pill.orange{
+  background: rgba(255,106,0,.09);
+  border:1px solid rgba(255,106,0,.20);
+  color: var(--orange);
+}
+.table{
+  width:100%;
+  border-collapse: collapse;
+  overflow:hidden;
+  border-radius:14px;
+  border:1px solid rgba(14,26,43,.10);
+}
+.table th, .table td{
+  padding:10px 10px;
+  border-bottom:1px solid rgba(14,26,43,.08);
+  font-size:13px;
+  text-align:left;
+  vertical-align:top;
+}
+.table th{font-size:12px; color:var(--muted); background: rgba(14,26,43,.03);}
+.table tr:last-child td{border-bottom:0;}
+.right{text-align:right; font-variant-numeric: tabular-nums;}
+
+.badge{
+  display:inline-flex; align-items:center; gap:6px;
+  padding:4px 8px; border-radius:999px;
+  border:1px solid rgba(14,26,43,.12);
+  background: rgba(14,26,43,.04);
+  font-size:12px; font-weight:800; color:var(--text);
+}
+.badge.good{border-color: rgba(46,125,50,.25); background: rgba(46,125,50,.10); color:#1B5E20;}
+.badge.warn{border-color: rgba(245,124,0,.25); background: rgba(245,124,0,.10); color:#E65100;}
+.badge.bad{border-color: rgba(229,57,53,.25); background: rgba(229,57,53,.10); color:#C62828;}
+
+.homeStage{min-height: 420px; display:grid; place-items:center; padding: 24px;}
+.homeCard{
+  width: min(920px, 100%);
+  text-align: center;
+  background: rgba(255,255,255,.82);
+  border: 1px solid rgba(14,26,43,.12);
+  border-radius: 22px;
+  box-shadow: 0 18px 45px rgba(14,26,43,.16);
+  padding: 26px 26px 22px;
+  backdrop-filter: blur(8px);
+}
+.homeTitle{margin:0; font-size:34px; font-weight:950; letter-spacing:.2px; color:var(--text);}
+.homeSubtitle{margin: 10px 0 0; color:var(--muted); font-size:12px; line-height:1.45;}
+.homeActions{margin-top:18px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;}
+
+@media (max-width: 720px){
+  .sidebar{position:fixed; left:0; right:0; bottom:0; top:auto; width:100%; height:74px;
+    flex-direction:row; align-items:center; justify-content:space-between; padding:10px;}
+  .main{margin-left:0; width:100%; padding-bottom: 86px;}
+  .navBtn{flex:1; border-radius: 16px;}
+  .navBtn span.label{display:none;}
+}
+
+.homeOnly .topbar, .homeOnly .controls{ display:none !important; }
+.homeOnly .wrap{ margin-top: 18px; }
+.homeOnly .content{ background: transparent !important; border: 0 !important; box-shadow: none !important; }
+
+    /* Logo upload (igual modelo FO-OP-012) */
+    .brandWrap{
+      display:flex; flex-direction:column; align-items:flex-end; gap:8px;
+      min-width: 220px;
+    }
+    .brandRow{ display:flex; align-items:center; gap:10px; }
+    .brandLogo{
+      width: 120px; height: 44px;
+      object-fit: contain;
+      border-radius: 10px;
+      background: rgba(255,255,255,.65);
+      border: 1px solid rgba(14,26,43,.10);
+      padding: 6px;
+      display:none;
+    }
+    .brandHint{ font-size:12px; color: var(--muted); text-align:right; }
+    .fileInput{
+      font-size:12px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(14,26,43,.12);
+      background: rgba(255,255,255,.70);
+      cursor:pointer;
+    }
+
+/* Exportado: esconder opção de carregar logo (mantém apenas a imagem) */
+body[data-exported="1"] .brandRow label,
+body[data-exported="1"] .brandHint{
+  display:none !important;
+}
+
+
+/* Arquivos: manter cabeçalhos na mesma linha */
+#tblArquivos th, #tblArquivos td{ white-space:nowrap; }
+#tblArquivos th{ font-size:12px; }
+#tblArquivos{ min-width: 980px; } /* garante espaço para colunas */
+#wrapArquivosTable{ overflow-x:auto; -webkit-overflow-scrolling:touch; }
+
+.grid.one{grid-template-columns: 1fr; align-items:start;}
+</style>
+</head>
+
+<body class="homeOnly">
+<div class="appShell">
+  <aside class="sidebar" aria-label="Navegação">
+    <button class="navBtn active" id="navHome" onclick="goPage('home')"><span class="ico">🏠</span><span class="label">Home</span></button>
+    <button class="navBtn" id="navPainel" onclick="goPage('painel')"><span class="ico">📊</span><span class="label">Painel</span></button>
+    <button class="navBtn" id="navDados" onclick="goPage('dados')"><span class="ico">📝</span><span class="label">Dados</span></button>
+    <button class="navBtn" id="navArquivos" onclick="goPage('arquivos')"><span class="ico">🗂️</span><span class="label">Arquivos</span></button>
+  </aside>
+
+  <main class="main">
+    <div class="wrap">
+      <div class="topbar" id="topbar">
+        <div class="title">
+                    <h1 id="mainTitle">Relatório de monitoria</h1>
+          <p class="subtitle" id="subTitle">Dashboard de monitoria multicanal • visão diária, semanal e mensal por SDR.</p>
+        </div>
+        <div class="brandWrap" style="position:relative; z-index:1;">
+          <div class="brandRow">
+            <img id="brandLogo" class="brandLogo" alt="Logo" />
+            <label>
+              <input id="logoInput" class="fileInput" type="file" accept="image/*" />
+            </label>
+          </div>
+          <div class="brandHint">Carregue um logo (fica salvo no navegador).</div>
+        </div>
+</div>
+
+      <div class="controls" id="controls">
+        <div class="row">
+          <div class="group">
+            <div class="field" style="min-width:220px;">
+              <label>Visão</label>
+              <select id="periodSelect" class="input">
+                <option value="diario">Diária</option>
+                <option value="semanal">Semanal</option>
+                <option value="mensal">Mensal</option>
+                <option value="anual">Anual</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Data início</label>
+              <input id="dateStart" class="input" type="date" />
+            </div>
+            <div class="field">
+              <label>Data fim</label>
+              <input id="dateEnd" class="input" type="date" />
+            </div>
+            <div class="field" style="min-width:240px;">
+              <label>Filtrar SDR</label>
+              <select id="sdrSelect" class="input"></select>
+            </div>
+            <div class="field" style="min-width:340px;">
+              <label>Filtrar Cliente</label>
+              <div style="display:flex; gap:10px; align-items:center;">
+                <select id="clienteSelect" class="input" style="flex:1; min-width:180px;"></select></div>
+            </div>
+          </div>
+          <div class="group">
+            <span class="pill" id="pillCount">Monitorias: —</span>
+            <span class="pill orange" id="pillPeriod">Período: —</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="content" id="exportArea">
+        <section class="page active" id="page-home">
+          <div class="homeStage">
+            <div class="homeCard">
+              <h1 class="homeTitle">Relatório de monitoria</h1>
+              <p class="homeSubtitle">
+                Use o menu fixo para navegar.<br/>
+                <b>Painel</b>: visão diária/semanal/mensal por SDR.<br/>
+                <b>Dados</b>: preencha a monitoria e salve.<br/>
+                <b>Arquivos</b>: visualize, edite, exporte e importe monitorias arquivadas.
+              </p>
+</div>
+          </div>
+        </section>
+
+        <section class="page" id="page-painel">
+          <div class="grid kpis">
+            <div class="kpi">
+              <div class="kpiLabel">QUANTIDADE DE MONITORIAS GERAIS</div>
+              <div class="kpiValue" id="kpiQtde">—</div>
+              <div class="kpiNote">No período filtrado</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kpiLabel">QUANTIDADE DE MONITORIAS SECRETÁRIA</div>
+              <div class="kpiValue" id="kpiQtdeSec">—</div>
+              <div class="kpiNote">No período filtrado</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kpiLabel">QUANTIDADE DE MONITORIAS DECISOR</div>
+              <div class="kpiValue" id="kpiQtdeDec">—</div>
+              <div class="kpiNote">No período filtrado</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kpiLabel">MÉDIA GERAL</div>
+              <div class="kpiValue" id="kpiMediaGeral">—</div>
+              <div class="kpiNote">0 a 100</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kpiLabel">MÉDIA NOTA SECRETÁRIA</div>
+              <div class="kpiValue" id="kpiMediaSec">—</div>
+              <div class="kpiNote">0 a 100</div>
+            </div>
+
+            <div class="kpi">
+              <div class="kpiLabel">MÉDIA NOTA DECISOR</div>
+              <div class="kpiValue" id="kpiMediaDec">—</div>
+              <div class="kpiNote">0 a 100</div>
+            </div>
+          </div>
+
+
+          <div class="grid two" style="margin-top:12px;">
+            <div class="card">
+              <div class="cardHeader">
+                <div>
+                  <p class="cardTitle" id="chartTimeTitle">Evolução • média por período</p>
+                  <p class="cardMeta">Diária: por data • Semanal/Mensal: por SDR (média)</p>
+                </div>
+              </div>
+              <div style="height:320px;"><canvas id="chartTime"></canvas></div>
+            </div>
+
+            <div class="card">
+              <div class="cardHeader">
+                <div>
+                  <p class="cardTitle">Resumo por SDR</p>
+                  <p class="cardMeta">Médias e volume no período filtrado</p>
+                </div>
+                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                  <div class="field" style="min-width:240px; margin:0;">
+                    <label style="font-size:12px; opacity:.75;">Ordenar por</label>
+                    <select id="resumoSort" class="input" style="height:38px;">
+                      <option value="dec_desc">Média decisor (maior → menor)</option>
+                      <option value="dec_asc">Média decisor (menor → maior)</option>
+                      <option value="sec_desc">Média secretária (maior → menor)</option>
+                      <option value="sec_asc">Média secretária (menor → maior)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div style="overflow:auto;">
+                <table class="table" id="tblResumo">
+                  <thead>
+                    <tr>
+                      <th>SDR</th>
+                      <th class="right">Qtd Monitorias</th>
+                      <th class="right">Média Secretária</th>
+                      <th class="right">Média Decisor</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid two" style="margin-top:12px;">
+            <div class="card">
+              <div class="cardHeader">
+                <div>
+                  <p class="cardTitle">Critérios • Secretária</p>
+                  <p class="cardMeta">Ordenado do pior para o melhor (média em % do critério)</p>
+                </div>
+              </div>
+              <div style="overflow:auto;">
+                <table class="table" id="tblCritSec">
+                  <thead>
+                    <tr>
+                      <th>Critério</th>
+                      <th class="right">Média %</th>
+                      <th class="right">Média nota</th>
+                      <th class="right">Pontuação</th>
+                                          </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="cardHeader">
+                <div>
+                  <p class="cardTitle">Critérios • Decisor</p>
+                  <p class="cardMeta">Ordenado do pior para o melhor (média em % do critério)</p>
+                </div>
+              </div>
+              <div style="overflow:auto;">
+                <table class="table" id="tblCritDec">
+                  <thead>
+                    <tr>
+                      <th>Critério</th>
+                      <th class="right">Média %</th>
+                      <th class="right">Média nota</th>
+                      <th class="right">Pontuação</th>
+                                          </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          
+        </section>
+
+        <section class="page" id="page-dados">
+          <div class="card">
+            <div class="cardHeader">
+              <div>
+                <p class="cardTitle">Formulário de monitoria (editável)</p>
+                <p class="cardMeta">Preencha e clique em <b>Salvar</b>. O registro irá automaticamente para a aba <b>Arquivos</b>.</p>
+              </div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button class="btn btnGhost" id="btnNovo">🧹 Limpar</button>
+                <button class="btn btnGhost" id="btnPdfDados">📄 Exportar PDF</button>
+                <button class="btn btnPrimary" id="btnSalvar">💾 Salvar</button>
+              </div>
+            </div>
+
+            <div class="grid" style="grid-template-columns: repeat(3, minmax(0,1fr));">
+              <div class="field"><label>Número</label><input class="input" id="fNumero" placeholder="Ex.: 0001"/></div>
+              <div class="field"><label>Cliente Prospect</label><input class="input" id="fCliente" placeholder="Ex.: Empresa X"/></div>
+              <div class="field"><label>SDR</label><input class="input" id="fSdr" placeholder="Ex.: Nome do SDR"/></div>
+
+              <div class="field"><label>Data da auditoria</label><input class="input" id="fDataAuditoria" type="date"/></div>
+              <div class="field"><label>Data do atendimento</label><input class="input" id="fDataAtendimento" type="date"/></div>
+              <div class="field"><label>Canal do atendimento</label><input class="input" id="fCanal" placeholder="WhatsApp / Ligação / ..."/></div>
+
+              <div class="field"><label>Responsável pela análise</label><input class="input" id="fResponsavel" placeholder="Nome"/></div>
+              <div class="field"><label>Número de telefone / E-mail</label><input class="input" id="fContato" placeholder="(xx) xxxxx-xxxx / email"/></div>
+              <div class="field"><label>Data da aplicação do feedback</label><input class="input" id="fDataFeedback" type="date"/></div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="grid one">
+              <div class="card" style="box-shadow:none;">
+                <div class="cardHeader">
+                  <div>
+                    <p class="cardTitle">Falado com a secretária / colaborador</p>
+                    <p class="cardMeta">Nota máxima: 100</p>
+                  </div>
+                  <span class="pill" id="totalSecretaria">Total: —</span>
+                </div>
+                <div style="overflow:auto;">
+                  <table class="table" id="tblSecretaria">
+                    <thead>
+                      <tr>
+                        <th style="width:55%;">Descrição</th>
+                        <th class="right" style="width:10%;">Pontuação</th>
+                        <th class="right" style="width:12%;">Nota</th>
+                        <th style="width:25%;">Pontos positivos e oportunidades de melhoria</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="card" style="box-shadow:none;">
+                <div class="cardHeader">
+                  <div>
+                    <p class="cardTitle">Falado com decisor / influenciador</p>
+                    <p class="cardMeta">Nota máxima: 100</p>
+                  </div>
+                  <span class="pill orange" id="totalDecisor">Total: —</span>
+                </div>
+                <div style="overflow:auto;">
+                  <table class="table" id="tblDecisor">
+                    <thead>
+                      <tr>
+                        <th style="width:55%;">Descrição</th>
+                        <th class="right" style="width:10%;">Pontuação</th>
+                        <th class="right" style="width:12%;">Nota</th>
+                        <th style="width:25%;">Pontos positivos e oportunidades de melhoria</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <p class="cardMeta" style="margin-top:10px;">
+              Dica: você pode salvar mesmo que uma das partes não tenha ocorrido (ex.: não passou da secretária). Nesse caso, deixe as notas da seção não aplicada como 0.
+            </p>
+
+            <input type="hidden" id="editingId" value=""/>
+          </div>
+        </section>
+
+        <section class="page" id="page-arquivos">
+          <div class="grid two">
+            <div class="card">
+              <div class="cardHeader">
+                <div>
+                  <p class="cardTitle">Arquivos (monitorias salvas)</p>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                  <button class="btn btnDanger" id="btnApagarTudo">🗑️ Apagar tudo</button>
+                </div>
+              </div>
+
+              <div class="row" style="justify-content:flex-start;">
+                <div class="field" style="min-width:280px; flex:1;">
+                  <label>Buscar</label>
+                  <input class="input" id="searchBox" placeholder="SDR, cliente, número, canal..."/>
+                </div>
+                <div class="field" style="min-width:220px;">
+                  <label>Ordenar</label>
+                  <select id="sortSelect" class="input">
+                    <option value="created_desc">Mais recentes</option>
+                    <option value="created_asc">Mais antigos</option>
+                    <option value="dec_desc">Maior nota decisor</option>
+                    <option value="dec_asc">Menor nota decisor</option>
+                    <option value="sec_desc">Maior nota secretária</option>
+                    <option value="sec_asc">Menor nota secretária</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style="overflow:auto; margin-top:10px;">
+                <table class="table" id="tblArquivos">
+                  <thead>
+                    <tr>
+                      <th style="width:120px;">Criado</th>
+                      <th>Número</th>
+                      <th>SDR</th>
+                      <th>Cliente</th>
+                      <th>Canal</th>
+                      <th class="right">Secretária</th>
+                      <th class="right">Decisor</th>
+                      <th style="width:230px;">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+
+              <div id="emptyArquivos" style="padding:18px; text-align:center; color:var(--muted); display:none;">
+                Nenhuma monitoria salva ainda. Vá em <b>Dados</b> e clique em <b>Salvar</b>.
+              </div>
+
+              <div style="height:12px;"></div>
+              <div style="border-top:1px solid var(--border); margin-top:10px; padding-top:10px;"></div>
+
+              <div class="cardHeader" style="padding:0; margin-top:6px;">
+                <div>
+                  <p class="cardTitle" style="margin:0;">Visualização</p>
+                  <p class="cardMeta" id="viewerMeta" style="margin-top:4px;">Selecione um arquivo para visualizar.</p>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                  <button class="btn btnGhost" id="btnEditarSel" disabled>✏️ Editar</button>
+                  <button class="btn btnGhost" id="btnPdfSel" disabled>📄 PDF</button>
+                </div>
+              </div>
+
+              <div id="viewerPdfWrap" style="width:100%; aspect-ratio:1/1.2; min-height:420px; border:1px solid var(--border); border-radius:14px; overflow:hidden; background:#fff; display:none; margin-top:10px;">
+                <iframe id="viewerPdfFrame" title="PDF" style="width:100%; height:100%; border:0;"></iframe>
+              </div>
+              <div id="viewerBody" class="cardMeta" style="
+                margin-top:10px;
+                border:1px solid var(--border);
+                border-radius:14px;
+                background:#fff;
+                padding:14px;
+                min-height:420px;
+                overflow:auto;
+                display:block;
+              ">
+                Selecione um arquivo para visualizar.
+              </div>
+
+            </div>
+
+            
+          </div>
+        </section>
+
+      </div><!-- /content -->
+    </div><!-- /wrap -->
+  </main>
+</div><!-- /appShell -->
+
+<div id="pdfSandbox" style="position:fixed; left:-99999px; top:-99999px; width:794px; background:#fff; padding:10px;">
+</div>
+
+<script id="appScript">
+const QUESTIONS = {"secretaria": [{"id": "S16", "descricao": "Ao falar com a secretária utilizou as técnicas adquiridas no treinamento?  \n10 pontos : Ele(a) deixou claro o motivo do contato em 1–2 frases/mensagens, sem enrolar e sem “pitch”? (Não parecer uma ligação de telemarketing/Vendas)\n5 pontos : Quando questionado(a), respondeu somente o que foi perguntado, sem entregar discurso longo que gera bloqueio? (Não apresentar o pitch para a secretária) \n5 pontos : Solicitou o decisor ou chamou pela área de contato correta?\n5 pontos : O colaborador manteve tom corporativo, seguro e respeitoso, sem informalidade excessiva ou “intimidade forçada”?", "pontos": 25}, {"id": "S17", "descricao": "Conseguiu contornar as objeções da secretária? (Ao receber barreira, ele(a) não “aceitou e sumiu”; conduziu para uma tentativa adicional inteligente)", "pontos": 25}, {"id": "S18", "descricao": "Em caso de retorno, coletou o nome do decisor, e-mail, telefone, horário?", "pontos": 25}, {"id": "S19", "descricao": "O colaborador registrou na Planilha de cadência, os dados coletados + status + próximo passo?", "pontos": 25}], "decisor": [{"id": "D25", "descricao": "O colaborador abriu de forma objetiva, com contexto mínimo do porquê daquela empresa, e validou tempo (“posso te tomar 30s/2min?”)?", "pontos": 10}, {"id": "D26", "descricao": "Ele(a) investigou primeiro (perguntas) e evitou apresentar serviço cedo demais?", "pontos": 10}, {"id": "D27", "descricao": "Conseguiu mapear o “como funciona hoje” (rotas, volumes/frequência, tipo de carga, origem/destino, prazos, janelas, sazonalidade)?", "pontos": 10}, {"id": "D28", "descricao": "Identificou as dores e os desafios? (SLA, avaria, custo, rastreio, flexibilidade, urgência, falta de capacidade, compliance)?", "pontos": 10}, {"id": "D29", "descricao": "Personalização - A conversa mostrou que não era “copy/cola”, e sim adaptada ao segmento/realidade do lead? (Tipos de decisores : Autoritário,analítico, conforme e influente).", "pontos": 10}, {"id": "D30", "descricao": "Tratamento de objeções com elegância - Quando houve objeção (“já temos”, “sem interesse”, “sem tempo”, \"enviar via e-mail\"), ele(a) acolheu e buscou um caminho curto (pergunta de continuidade, alternativa, follow-up com data)?", "pontos": 7}, {"id": "D31", "descricao": "Houve algum momento em que o processo deixou de avançar por falta de direcionamento do SDR (ex.: Não pediu próximo passo, não propôs agenda, não confirmou canal/prazo, perguntou ao decisor se queria contratar transportadora antes de realizar a sondagem,)?", "pontos": 7}, {"id": "D32", "descricao": "Levou o decisor para o ponto B? (Explorou impacto do problema - Ele(a) conectou a dor com impacto (tempo, custo, risco, reclamação, ruptura, multa, retrabalho), sem dramatizar?)", "pontos": 7}, {"id": "D33", "descricao": "Levou o decisor para o ponto C? (Traduzir logística em “resultado” (previsibilidade, eficiência, redução de ocorrência/custo total, nível de serviço, segurança), de forma clara?)", "pontos": 7}, {"id": "D34", "descricao": "Análise crítica - Explicou o Cliente Prospect para o tomador da decisão?", "pontos": 7}, {"id": "D35", "descricao": "Deixou claro os benefícios do Cliente Prospect?", "pontos": 7}, {"id": "D36", "descricao": "O colaborador manteve tom corporativo, seguro e respeitoso, sem informalidade excessiva ou “intimidade forçada”?", "pontos": 2}, {"id": "D37", "descricao": "Utiizou gatilhos? (Escassez,exclusividade, oportunidade)", "pontos": 2}, {"id": "D38", "descricao": "Fechamento - Técnica do ou e ou", "pontos": 2}, {"id": "D39", "descricao": "Registro - Confirmou o combinado + registrou na planilha de cadência (dados, dores, status, próximo passo, data/hora, decisores envolvidos)", "pontos": 2}]};
+
+const STORAGE_KEY = "monitoria_archives_v1";
+const state = {
+  ui: { page: "home" },
+  charts: { time: null, rank: null },
+  readonly: false,
+  embedded: null
+};
+
+function escapeHtml(str){
+  return String(str ?? "")
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+function asNumber(v){
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+function clamp(n,min,max){ return Math.max(min, Math.min(max, n)); }
+function fmtInt(n){ return (Number.isFinite(n) ? Math.round(n).toLocaleString("pt-BR") : "—"); }
+function fmtPct(n){ return (Number.isFinite(n) ? Math.round(n)+"%" : "—"); }
+function fmtDateShort(iso){
+  if(!iso) return "—";
+  const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(!m) return iso;
+  return `${m[3]}/${m[2]}/${m[1]}`;
+}
+function uniq(arr){
+  const out=[]; const s=new Set();
+  for(const x of arr){
+    const k=String(x||"").trim();
+    if(!k) continue;
+    if(s.has(k)) continue;
+    s.add(k); out.push(k);
+  }
+  return out;
+}
+
+function getArchives(){
+  if (state.embedded) return state.embedded;
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  }catch(e){ return []; }
+}
+function setArchives(arr){
+  if (state.embedded){
+    state.embedded = arr;
+    return;
+  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(arr || []));
+}
+function upsertArchive(rec){
+  const arr = getArchives();
+  const idx = arr.findIndex(x => x.id === rec.id);
+  if (idx >= 0) arr[idx] = rec;
+  else arr.unshift(rec);
+  setArchives(arr);
+}
+function deleteArchive(id){
+  setArchives(getArchives().filter(x => x.id !== id));
+}
+function clearArchives(){ setArchives([]); }
+
+function download(filename, text){
+  const blob = new Blob([text], {type:"text/plain;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 0);
+}
+function downloadJson(filename, obj){
+  download(filename, JSON.stringify(obj, null, 2));
+}
+
+
+/* ===== Exportação/Importação Excel (.xlsx) =====
+   Estrutura gerada:
+   - Aba "Monitorias": 1 linha por monitoria (metadados e totais)
+   - Aba "Respostas": 1 linha por pergunta (secretaria/decisor) com nota e comentário
+   Importação aceita arquivos exportados por este dashboard.
+*/
+function exportExcelBase(){
+  const archives = getArchives();
+  const monitorias = archives.map(r => ({
+    id: r.id || "",
+    createdAt: r.createdAt || "",
+    updatedAt: r.updatedAt || "",
+    numero: r.numero || "",
+    cliente: r.cliente || "",
+    sdr: r.sdr || "",
+    dataAuditoria: r.dataAuditoria || "",
+    dataAtendimento: r.dataAtendimento || "",
+    canal: r.canal || "",
+    responsavel: r.responsavel || "",
+    contato: r.contato || "",
+    dataFeedback: r.dataFeedback || "",
+    totalSecretaria: Number.isFinite(r.totalSecretaria) ? r.totalSecretaria : (r.totalSecretaria||0),
+    totalDecisor: Number.isFinite(r.totalDecisor) ? r.totalDecisor : (r.totalDecisor||0)
+  }));
+
+  const respostas = [];
+  const pushSection = (rec, sectionKey) => {
+    const qs = (QUESTIONS && QUESTIONS[sectionKey]) ? QUESTIONS[sectionKey] : [];
+    const mapQ = new Map(qs.map(q => [q.id, q]));
+    const ans = rec && rec[sectionKey] ? rec[sectionKey] : {};
+    for(const q of qs){
+      const a = ans[q.id] || {};
+      respostas.push({
+        recordId: rec.id || "",
+        section: sectionKey,
+        questionId: q.id,
+        pergunta: q.descricao || "",
+        peso: q.pontos || "",
+        nota: (a.nota ?? ""),
+        comentario: (a.comentario ?? "")
+      });
+    }
+    // também exporta respostas desconhecidas (caso exista)
+    for(const k of Object.keys(ans || {})){
+      if(mapQ.has(k)) continue;
+      const a = ans[k] || {};
+      respostas.push({
+        recordId: rec.id || "",
+        section: sectionKey,
+        questionId: k,
+        pergunta: "",
+        peso: "",
+        nota: (a.nota ?? ""),
+        comentario: (a.comentario ?? "")
+      });
+    }
+  };
+  for(const rec of archives){
+    pushSection(rec, "secretaria");
+    pushSection(rec, "decisor");
+  }
+
+  if(!window.XLSX){
+    alert("Não foi possível exportar: biblioteca XLSX não carregou (sem internet?).");
+    return;
+  }
+  const wb = XLSX.utils.book_new();
+  const ws1 = XLSX.utils.json_to_sheet(monitorias);
+  const ws2 = XLSX.utils.json_to_sheet(respostas);
+  XLSX.utils.book_append_sheet(wb, ws1, "Monitorias");
+  XLSX.utils.book_append_sheet(wb, ws2, "Respostas");
+
+  const fname = `monitorias_${new Date().toISOString().slice(0,10)}.xlsx`;
+  XLSX.writeFile(wb, fname);
+}
+
+function importExcelBase(file){
+  return new Promise((resolve, reject)=>{
+    if(!window.XLSX){
+      reject(new Error("Biblioteca XLSX não carregou (sem internet?)."));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = ()=> reject(new Error("Falha ao ler o arquivo."));
+    reader.onload = (evt)=>{
+      try{
+        const data = new Uint8Array(evt.target.result);
+        const wb = XLSX.read(data, { type:"array" });
+
+        const wsMon = wb.Sheets["Monitorias"] || wb.Sheets[wb.SheetNames[0]];
+        if(!wsMon) throw new Error("Aba 'Monitorias' não encontrada.");
+        const monitorias = XLSX.utils.sheet_to_json(wsMon, { defval:"" });
+
+        const wsResp = wb.Sheets["Respostas"] || null;
+        const respostas = wsResp ? XLSX.utils.sheet_to_json(wsResp, { defval:"" }) : [];
+
+        // index respostas por recordId+section
+        const byRec = new Map();
+        for(const row of respostas){
+          const rid = (row.recordId || row.id || "").toString();
+          if(!rid) continue;
+          const sec = (row.section || "").toString().toLowerCase();
+          const qid = (row.questionId || "").toString();
+          const nota = row.nota;
+          const comentario = (row.comentario ?? "").toString();
+          const key = rid + "||" + sec;
+          if(!byRec.has(key)) byRec.set(key, {});
+          byRec.get(key)[qid] = { nota: nota === "" ? "" : Number(nota), comentario };
+        }
+
+        const out = monitorias.map(m => {
+          const id = (m.id || "").toString() || crypto.randomUUID();
+          const rec = {
+            id,
+            createdAt: (m.createdAt || "").toString() || new Date().toISOString(),
+            updatedAt: (m.updatedAt || "").toString() || "",
+            numero: (m.numero || "").toString(),
+            cliente: (m.cliente || "").toString(),
+            sdr: (m.sdr || "").toString(),
+            dataAuditoria: (m.dataAuditoria || "").toString(),
+            dataAtendimento: (m.dataAtendimento || "").toString(),
+            canal: (m.canal || "").toString(),
+            responsavel: (m.responsavel || "").toString(),
+            contato: (m.contato || "").toString(),
+            dataFeedback: (m.dataFeedback || "").toString(),
+            totalSecretaria: (m.totalSecretaria === "" ? 0 : Number(m.totalSecretaria)),
+            totalDecisor: (m.totalDecisor === "" ? 0 : Number(m.totalDecisor)),
+            secretaria: byRec.get(id+"||secretaria") || {},
+            decisor: byRec.get(id+"||decisor") || {}
+          };
+          // se não vier respostas, mantém vazias; os totais serão recalculados ao renderizar/painel
+          if(!respostas.length){
+            // nada
+          }
+          return rec;
+        });
+
+        resolve(out);
+      }catch(e){
+        reject(e);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+function setNavActive(page){
+  const ids = ["home","painel","dados","arquivos"];
+  for(const p of ids){
+    const btn = document.getElementById("nav"+p.charAt(0).toUpperCase()+p.slice(1));
+    if(btn) btn.classList.toggle("active", p===page);
+  }
+}
+function goPage(page){
+  state.ui.page = page;
+  document.body.classList.toggle("homeOnly", page==="home");
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  const el = document.getElementById("page-"+page);
+  if (el) el.classList.add("active");
+  setNavActive(page);
+  refreshAll();
+}
+
+// Expor para suportar botões com onclick (e também para depuração)
+window.goPage = goPage;
+
+function parseEmbedded(){
+  const tag = document.getElementById("embeddedData");
+  if (!tag) return;
+  try{
+    const payload = JSON.parse(tag.textContent || "null");
+    if (payload && Array.isArray(payload.archives)){
+      state.embedded = payload.archives;
+      state.readonly = !!payload.readonly;
+      if (state.readonly){
+        document.getElementById("btnSalvar").disabled = true;
+        document.getElementById("btnNovo").disabled = true;
+        document.getElementById("btnApagarTudo").disabled = true;
+        document.getElementById("subTitle").textContent = "Visualização (somente leitura) • Base embutida no arquivo exportado.";
+      }
+    }
+  
+    if (payload && typeof payload.logo === "string" && payload.logo){
+      try{ applyLogo(payload.logo); }catch(e){}
+    }
+    if (document.body && document.body.getAttribute("data-exported")==="1"){
+      document.body.classList.add("isExported");
+    }
+
+  }catch(e){}
+}
+
+
+function applyLogo(dataUrl){
+  const img = document.getElementById("brandLogo");
+  if(!img) return;
+  if(dataUrl){
+    img.src = dataUrl;
+    img.style.display = "block";
+  }else{
+    img.removeAttribute("src");
+    img.style.display = "none";
+  }
+}
+
+
+function buildQuestionTable(tableId, sectionKey){
+  const tbody = document.querySelector(`#${tableId} tbody`);
+  tbody.innerHTML = "";
+  const items = QUESTIONS[sectionKey] || [];
+  for (const q of items){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${escapeHtml(q.descricao)}</td>
+      <td class="right">${escapeHtml(q.pontos)}</td>
+      <td class="right"><input class="input" style="padding:8px 10px; width:72px;" size="6" type="number" min="0" max="${q.pontos}" step="1" data-sec="${sectionKey}" data-qid="${q.id}" data-kind="nota" /></td>
+      <td><textarea class="input" style="padding:8px 10px;" data-sec="${sectionKey}" data-qid="${q.id}" data-kind="obs" placeholder="Pontos positivos / oportunidades..."></textarea></td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
+
+function calcSection(sectionKey){
+  const items = QUESTIONS[sectionKey] || [];
+  let total = 0;
+  let anyFilled = false; // pelo menos uma nota digitada (não vazia)
+  const answers = [];
+  for (const q of items){
+    const notaEl = document.querySelector(`[data-sec="${sectionKey}"][data-qid="${q.id}"][data-kind="nota"]`);
+    const obsEl  = document.querySelector(`[data-sec="${sectionKey}"][data-qid="${q.id}"][data-kind="obs"]`);
+    if (notaEl && notaEl.value !== "") anyFilled = true;
+
+    const notaRaw = notaEl ? asNumber(notaEl.value) : 0;
+    const nota = clamp(notaRaw ?? 0, 0, q.pontos);
+    if (notaEl && notaEl.value !== "" && notaRaw !== nota) notaEl.value = String(nota);
+    total += nota;
+    answers.push({ id:q.id, descricao:q.descricao, pontos:q.pontos, nota, obs: (obsEl?.value || "").trim() });
+  }
+  return { total, answers, anyFilled };
+}
+function calcTotals(){
+  const sec = calcSection("secretaria");
+  const dec = calcSection("decisor");
+  document.getElementById("totalSecretaria").textContent = "Total: " + fmtInt(sec.total);
+  document.getElementById("totalDecisor").textContent = "Total: " + fmtInt(dec.total);
+}
+
+function readForm(){
+  const meta = {
+    id: document.getElementById("editingId").value || crypto.randomUUID(),
+    createdAt: new Date().toISOString(),
+    numero: (document.getElementById("fNumero").value || "").trim(),
+    cliente: (document.getElementById("fCliente").value || "").trim(),
+    sdr: (document.getElementById("fSdr").value || "").trim(),
+    dataAuditoria: document.getElementById("fDataAuditoria").value || "",
+    dataAtendimento: document.getElementById("fDataAtendimento").value || "",
+    canal: (document.getElementById("fCanal").value || "").trim(),
+    responsavel: (document.getElementById("fResponsavel").value || "").trim(),
+    contato: (document.getElementById("fContato").value || "").trim(),
+    dataFeedback: document.getElementById("fDataFeedback").value || ""
+  };
+  const sec = calcSection("secretaria");
+  const dec = calcSection("decisor");
+  meta.secretaria = sec.answers;
+  meta.decisor = dec.answers;
+  meta.totalSecretaria = sec.total;
+  meta.totalDecisor = dec.total;
+
+  // flags para identificar se houve preenchimento de nota
+  meta._hasNotaSecretaria = !!sec.anyFilled;
+  meta._hasNotaDecisor = !!dec.anyFilled;
+  meta._hasAnyNota = !!(sec.anyFilled || dec.anyFilled);
+
+  const existing = getArchives().find(x => x.id === meta.id);
+  if (existing){
+    meta.createdAt = existing.createdAt || meta.createdAt;
+    meta.updatedAt = new Date().toISOString();
+  }
+  return meta;
+}
+
+function fillForm(rec){
+  document.getElementById("editingId").value = rec?.id || "";
+  document.getElementById("fNumero").value = rec?.numero || "";
+  document.getElementById("fCliente").value = rec?.cliente || "";
+  document.getElementById("fSdr").value = rec?.sdr || "";
+  document.getElementById("fDataAuditoria").value = rec?.dataAuditoria || "";
+  document.getElementById("fDataAtendimento").value = rec?.dataAtendimento || "";
+  document.getElementById("fCanal").value = rec?.canal || "";
+  document.getElementById("fResponsavel").value = rec?.responsavel || "";
+  document.getElementById("fContato").value = rec?.contato || "";
+  document.getElementById("fDataFeedback").value = rec?.dataFeedback || "";
+
+  const putSection = (sectionKey) => {
+    const arr = (rec && rec[sectionKey]) ? rec[sectionKey] : [];
+    const byId = new Map(arr.map(a=>[a.id,a]));
+    for (const q of QUESTIONS[sectionKey] || []){
+      const a = byId.get(q.id);
+      const notaEl = document.querySelector(`[data-sec="${sectionKey}"][data-qid="${q.id}"][data-kind="nota"]`);
+      const obsEl  = document.querySelector(`[data-sec="${sectionKey}"][data-qid="${q.id}"][data-kind="obs"]`);
+      if (notaEl) notaEl.value = (a && Number.isFinite(a.nota)) ? String(a.nota) : "";
+      if (obsEl) obsEl.value = (a && a.obs) ? a.obs : "";
+    }
+  };
+  putSection("secretaria");
+  putSection("decisor");
+  calcTotals();
+}
+function clearForm(){
+  document.getElementById("editingId").value = "";
+  ["fNumero","fCliente","fSdr","fDataAuditoria","fDataAtendimento","fCanal","fResponsavel","fContato","fDataFeedback"].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.value="";
+  });
+  document.querySelectorAll('[data-kind="nota"]').forEach(el=> el.value = "");
+  document.querySelectorAll('[data-kind="obs"]').forEach(el=> el.value = "");
+  calcTotals();
+}
+
+function isWithin(iso, start, end){
+  if(!iso) return false;
+  if(start && iso < start) return false;
+  if(end && iso > end) return false;
+  return true;
+}
+function filterArchives(){
+  const arr = getArchives();
+  const start = document.getElementById("dateStart").value || "";
+  const end = document.getElementById("dateEnd").value || "";
+  const sdrSel = Array.from(document.getElementById("sdrSelect").selectedOptions).map(o=>o.value);
+  const cliSel = Array.from(document.getElementById("clienteSelect").selectedOptions).map(o=>o.value);
+  const sdrAll = sdrSel.includes('__ALL__') || sdrSel.length===0;
+  const cliAll = cliSel.includes('__ALL__') || cliSel.length===0;
+
+  return arr.filter(r => {
+    const date = r.dataAtendimento || r.dataAuditoria || "";
+    if ((start||end) && !isWithin(date, start, end)) return false;
+    if(!sdrAll && !sdrSel.includes(r.sdr || "")) return false;
+    if(!cliAll && !cliSel.includes(r.cliente || "")) return false;
+    return true;
+  });
+}
+
+function groupKey(rec, period){
+  const d = rec.dataAtendimento || rec.dataAuditoria || "";
+  if(!d) return "Sem data";
+  if(period === "diario") return d;
+  if(period === "mensal") return d.slice(0,7);
+  const dt = new Date(d+"T00:00:00");
+  if(isNaN(dt)) return "Sem data";
+  const tmp = new Date(Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()));
+  const dayNum = tmp.getUTCDay() || 7;
+  tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(),0,1));
+  const weekNo = Math.ceil((((tmp - yearStart) / 86400000) + 1)/7);
+  const year = tmp.getUTCFullYear();
+  return `${year}-W${String(weekNo).padStart(2,"0")}`;
+}
+
+function aggregateForCharts(list, period){
+  if(period === "diario"){
+    const map = new Map();
+    for(const r of list){
+      const k = groupKey(r, "diario");
+      if(!map.has(k)) map.set(k, {k, n:0, sec:0, dec:0});
+      const g = map.get(k);
+      g.n += 1;
+      g.sec += (asNumber(r.totalSecretaria) ?? 0);
+      g.dec += (asNumber(r.totalDecisor) ?? 0);
+    }
+    const rows = Array.from(map.values()).sort((a,b)=>a.k.localeCompare(b.k));
+    return {
+      labels: rows.map(x=>fmtDateShort(x.k)),
+      sec: rows.map(x=> x.n ? (x.sec/x.n) : 0),
+      dec: rows.map(x=> x.n ? (x.dec/x.n) : 0)
+    };
+  }
+  const map = new Map();
+  for(const r of list){
+    const sdr = (r.sdr||"—").trim() || "—";
+    if(!map.has(sdr)) map.set(sdr, {sdr, n:0, sec:0, dec:0});
+    const g = map.get(sdr);
+    g.n += 1;
+    g.sec += (asNumber(r.totalSecretaria) ?? 0);
+    g.dec += (asNumber(r.totalDecisor) ?? 0);
+  }
+  const rows = Array.from(map.values()).sort((a,b)=> (b.dec/b.n) - (a.dec/a.n));
+  return {
+    labels: rows.map(x=>x.sdr),
+    sec: rows.map(x=> x.n ? (x.sec/x.n) : 0),
+    dec: rows.map(x=> x.n ? (x.dec/x.n) : 0)
+  };
+}
+
+function renderKPIs(list){
+  // Regra: se não houver nenhuma nota preenchida (campo "nota" vazio em todas as perguntas),
+  // a monitoria NÃO deve entrar nos KPIs do Painel (considerar como "não realizado").
+  const hasAnyNota = (rec)=>{
+    if (rec && typeof rec._hasAnyNota === "boolean") return rec._hasAnyNota;
+    // compatibilidade com arquivos antigos (sem flags): considera realizado se houver alguma nota > 0
+    const sec = Array.isArray(rec?.secretaria) ? rec.secretaria : [];
+    const dec = Array.isArray(rec?.decisor) ? rec.decisor : [];
+    const anyPos = (arr)=> arr.some(a => (asNumber(a?.nota) ?? 0) > 0);
+    return anyPos(sec) || anyPos(dec);
+  };
+  const hasNotaSec = (rec)=>{
+    if (rec && typeof rec._hasNotaSecretaria === "boolean") return rec._hasNotaSecretaria;
+    const sec = Array.isArray(rec?.secretaria) ? rec.secretaria : [];
+    return sec.some(a => (asNumber(a?.nota) ?? 0) > 0);
+  };
+  const hasNotaDec = (rec)=>{
+    if (rec && typeof rec._hasNotaDecisor === "boolean") return rec._hasNotaDecisor;
+    const dec = Array.isArray(rec?.decisor) ? rec.decisor : [];
+    return dec.some(a => (asNumber(a?.nota) ?? 0) > 0);
+  };
+
+  const realized = list.filter(hasAnyNota);
+
+  const n = realized.length;
+
+  // Médias devem respeitar a existência de monitorias (com nota) por perfil:
+  // - Se QUANTIDADE DE MONITORIAS DECISOR = 0, não computar média do decisor e não deixar isso afetar a média geral.
+  const realizedSec = realized.filter(hasNotaSec);
+  const realizedDec = realized.filter(hasNotaDec);
+
+  const nSec = realizedSec.length;
+  const nDec = realizedDec.length;
+
+  const mediaSec = nSec ? realizedSec.reduce((s,r)=>s+(asNumber(r.totalSecretaria)??0),0)/nSec : 0;
+  const mediaDec = nDec ? realizedDec.reduce((s,r)=>s+(asNumber(r.totalDecisor)??0),0)/nDec : 0;
+
+  let mediaGeral = 0;
+  if(nSec && nDec) mediaGeral = (mediaSec + mediaDec)/2;
+  else if(nSec)   mediaGeral = mediaSec;
+  else if(nDec)   mediaGeral = mediaDec;
+
+  document.getElementById("kpiQtde").textContent = fmtInt(n);
+  const elSec = document.getElementById("kpiQtdeSec"); if(elSec) elSec.textContent = fmtInt(nSec);
+  const elDec = document.getElementById("kpiQtdeDec"); if(elDec) elDec.textContent = fmtInt(nDec);
+
+  const elMG = document.getElementById("kpiMediaGeral");
+  if(elMG) elMG.textContent = (nSec || nDec) ? Math.round(mediaGeral).toLocaleString("pt-BR") : "—";
+
+  const elMS = document.getElementById("kpiMediaSec");
+  if(elMS) elMS.textContent = nSec ? Math.round(mediaSec).toLocaleString("pt-BR") : "—";
+
+  const elMD = document.getElementById("kpiMediaDec");
+  if(elMD) elMD.textContent = nDec ? Math.round(mediaDec).toLocaleString("pt-BR") : "—";
+
+  document.getElementById("pillCount").textContent = "Monitorias: " + fmtInt(n);
+  const start = document.getElementById("dateStart").value || "—";
+  const end = document.getElementById("dateEnd").value || "—";
+  document.getElementById("pillPeriod").textContent = `Período: ${fmtDateShort(start)} → ${fmtDateShort(end)}`;
+}
+
+function renderResumoTable(list){
+  const tbody = document.querySelector("#tblResumo tbody");
+  tbody.innerHTML = "";
+  const map = new Map();
+  for(const r of list){
+    const sdr = (r.sdr||"—").trim() || "—";
+    if(!map.has(sdr)) map.set(sdr, {sdr, n:0, sec:0, dec:0});
+    const g = map.get(sdr);
+    g.n += 1;
+    const sec = asNumber(r.totalSecretaria)??0;
+    const dec = asNumber(r.totalDecisor)??0;
+    g.sec += sec; g.dec += dec;
+  }
+
+  const sort = (document.getElementById("resumoSort")?.value || "dec_desc");
+  const ms = (x)=> x.n ? (x.sec/x.n) : 0;
+  const md = (x)=> x.n ? (x.dec/x.n) : 0;
+
+  const rows = Array.from(map.values()).sort((a,b)=>{
+    if(sort === "dec_desc") return md(b) - md(a);
+    if(sort === "dec_asc")  return md(a) - md(b);
+    if(sort === "sec_desc") return ms(b) - ms(a);
+    if(sort === "sec_asc")  return ms(a) - ms(b);
+    return 0;
+  });
+  for(const r of rows){
+    const tr = document.createElement("tr");
+    const msV = ms(r);
+    const mdV = md(r);
+    tr.innerHTML = `
+      <td>${escapeHtml(r.sdr)}</td>
+      <td class="right">${fmtInt(r.n)}</td>
+      <td class="right">${fmtInt(msV)}</td>
+      <td class="right">${fmtInt(mdV)}</td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
+
+function renderCriteriaTables(list){
+  const build = (sectionKey, tableId) => {
+    const items = QUESTIONS[sectionKey] || [];
+    const agg = new Map(items.map(q=>[q.id, { id:q.id, descricao:q.descricao, pontos:q.pontos, n:0, soma:0 }]));
+
+    for(const rec of list){
+      const answers = (rec && Array.isArray(rec[sectionKey])) ? rec[sectionKey] : [];
+      const byId = new Map(answers.map(a=>[a.id,a]));
+      for(const q of items){
+        const a = byId.get(q.id);
+        const nota = a ? clamp(asNumber(a.nota) ?? 0, 0, q.pontos) : 0;
+        const g = agg.get(q.id);
+        g.n += 1;
+        g.soma += nota;
+      }
+    }
+
+    const rows = Array.from(agg.values()).map(x=>{
+      const avgNota = x.n ? (x.soma/x.n) : 0;
+      const avgPct = x.n ? (avgNota / (x.pontos || 1)) * 100 : null;
+      return { ...x, avgNota, avgPct };
+    });
+
+    // Ordenar do pior para o melhor, considerando a % do critério
+    rows.sort((a,b)=>{
+      const ap = (a.avgPct==null ? 101 : a.avgPct);
+      const bp = (b.avgPct==null ? 101 : b.avgPct);
+      if(ap !== bp) return ap - bp;
+      return (a.descricao||"").localeCompare(b.descricao||"");
+    });
+
+    const tbody = document.querySelector(`#${tableId} tbody`);
+    if(!tbody) return;
+    tbody.innerHTML = "";
+    for(const r of rows){
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${escapeHtml(r.descricao)}</td>
+        <td class="right">${r.avgPct==null ? "—" : fmtPct(r.avgPct)}</td>
+        <td class="right">${r.n ? fmtInt(r.avgNota) : "—"}</td>
+        <td class="right">${fmtInt(r.pontos)}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+  };
+
+  build("secretaria", "tblCritSec");
+  build("decisor", "tblCritDec");
+}
+
+// (Monitorias recentes removido do Painel conforme solicitação.)
+
+function renderCharts(list){
+  const period = document.getElementById("periodSelect").value;
+  const ag = aggregateForCharts(list, period);
+
+  const ctxT = document.getElementById("chartTime");
+  if(state.charts.time) state.charts.time.destroy();
+  state.charts.time = new Chart(ctxT, {
+    type: "line",
+    data: {
+      labels: ag.labels,
+      datasets: [
+        { label:"Média • Secretária", data: ag.sec },
+        { label:"Média • Decisor", data: ag.dec }
+      ]
+    },
+    options: {
+      responsive:true,
+      maintainAspectRatio:false,
+      plugins: { legend: { position: "bottom" } },
+      scales: { y: { beginAtZero:true, max: 100 } }
+    }
+  });
+
+  document.getElementById("chartTimeTitle").textContent =
+    (period==="diario" ? "Evolução • média por dia" : (period==="semanal" ? "Média • por SDR (semanal)" : (period==="mensal" ? "Média • por SDR (mensal)" : "Média • por SDR (anual)")));
+}
+
+function renderPainel(){
+  const list = filterArchives();
+  renderKPIs(list);
+  renderCharts(list);
+  renderResumoTable(list);
+  renderCriteriaTables(list);
+}
+
+function fillFilters(){
+  const arr = getArchives();
+  const sdrs = uniq(arr.map(x=>x.sdr));
+  const clientes = uniq(arr.map(x=>x.cliente));
+  const sdrSel = document.getElementById("sdrSelect");
+  const cliSel = document.getElementById("clienteSelect");
+
+  const keepSelected = (sel) => Array.from(sel.selectedOptions).map(o=>o.value);
+  const keepS = keepSelected(sdrSel);
+  const keepC = keepSelected(cliSel);
+
+  sdrSel.innerHTML = "";
+  {
+    const o=document.createElement("option");
+    o.value='__ALL__'; o.textContent='Todos';
+    if(!keepS.length || keepS.includes('__ALL__')) o.selected=true;
+    sdrSel.appendChild(o);
+  }
+  for(const s of sdrs){
+    const o=document.createElement("option");
+    o.value=s; o.textContent=s; if(keepS.includes(s)) o.selected=true;
+    sdrSel.appendChild(o);
+  }
+  cliSel.innerHTML = "";
+  {
+    const o=document.createElement("option");
+    o.value='__ALL__'; o.textContent='Todos';
+    if(!keepC.length || keepC.includes('__ALL__')) o.selected=true;
+    cliSel.appendChild(o);
+  }
+  for(const c of clientes){
+    const o=document.createElement("option");
+    o.value=c; o.textContent=c; if(keepC.includes(c)) o.selected=true;
+    cliSel.appendChild(o);
+  }
+
+  const dates = arr.map(x=>x.dataAtendimento||x.dataAuditoria).filter(Boolean).sort();
+  const ds = document.getElementById("dateStart");
+  const de = document.getElementById("dateEnd");
+  if(!ds.value && dates.length) ds.value = dates[0];
+  if(!de.value && dates.length) de.value = dates[dates.length-1];
+}
+
+function renderArquivos(){
+  const arr = getArchives();
+  const q = (document.getElementById("searchBox").value || "").trim().toLowerCase();
+  const sort = document.getElementById("sortSelect").value;
+
+  let list = arr.filter(r => {
+    if(!q) return true;
+    const txt = `${r.numero||""} ${r.sdr||""} ${r.cliente||""} ${r.canal||""} ${r.responsavel||""}`.toLowerCase();
+    return txt.includes(q);
+  });
+
+  const key = (r)=> (r.createdAt || "");
+  const num = (x)=> (asNumber(x) ?? 0);
+
+  list.sort((a,b)=>{
+    if(sort==="created_desc") return key(b).localeCompare(key(a));
+    if(sort==="created_asc") return key(a).localeCompare(key(b));
+    if(sort==="dec_desc") return num(b.totalDecisor)-num(a.totalDecisor);
+    if(sort==="dec_asc") return num(a.totalDecisor)-num(b.totalDecisor);
+    if(sort==="sec_desc") return num(b.totalSecretaria)-num(a.totalSecretaria);
+    if(sort==="sec_asc") return num(a.totalSecretaria)-num(b.totalSecretaria);
+    return 0;
+  });
+
+  // Agrupamento por mês/ano (com base em createdAt)
+  const monthKey = (r)=>{
+    const d = (r.createdAt || "").slice(0,7); // YYYY-MM
+    return (d && /^\d{4}-\d{2}$/.test(d)) ? d : "Sem data";
+  };
+  const monthLabel = (k)=>{
+    if(k==="Sem data") return "Sem data";
+    const [y,m] = k.split("-").map(Number);
+    const dt = new Date(y, (m||1)-1, 1);
+    let label = new Intl.DateTimeFormat("pt-BR", { month:"long", year:"numeric" }).format(dt);
+    // Capitaliza primeira letra (pt-BR costuma vir em minúsculo)
+    label = label.charAt(0).toUpperCase() + label.slice(1);
+    return label;
+  };
+
+  const tbody = document.querySelector("#tblArquivos tbody");
+  tbody.innerHTML = "";
+
+  let currentGroup = null;
+  for(const r of list){
+    const g = monthKey(r);
+    if(g !== currentGroup){
+      currentGroup = g;
+      const trg = document.createElement("tr");
+      trg.innerHTML = `
+        <td colspan="8" style="font-weight:700; padding:10px 12px; background: rgba(255,255,255,0.04); border-top:1px solid var(--border);">
+          ${escapeHtml(monthLabel(currentGroup))}
+        </td>
+      `;
+      tbody.appendChild(trg);
+    }
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${fmtDateShort((r.createdAt||"").slice(0,10))}</td>
+      <td>${escapeHtml(r.numero || "—")}</td>
+      <td>${escapeHtml(r.sdr || "—")}</td>
+      <td>${escapeHtml(r.cliente || "—")}</td>
+      <td>${escapeHtml(r.canal || "—")}</td>
+      <td class="right">${fmtInt(asNumber(r.totalSecretaria)??0)}</td>
+      <td class="right">${fmtInt(asNumber(r.totalDecisor)??0)}</td>
+      <td>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btnGhost" style="padding:8px 10px;" onclick="selectViewer('${r.id}')">👁️ Ver</button>
+          <button class="btn btnGhost" style="padding:8px 10px;" onclick="editArchive('${r.id}')" ${state.readonly ? "disabled" : ""}>✏️ Editar</button>
+<button class="btn btnDanger" style="padding:8px 10px;" onclick="removeOne('${r.id}')" ${state.readonly ? "disabled" : ""}>🗑️</button>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  }
+
+  document.getElementById("emptyArquivos").style.display = (arr.length ? "none" : "block");
+}
+
+
+async function exportRecToPdf(rec, {mode='download', filename=null} = {}){
+  if(!rec){ alert('Selecione um arquivo.'); return; }
+  if(!(window.jspdf && window.jspdf.jsPDF)){
+    alert('Biblioteca de PDF não carregou. Verifique sua internet ao abrir o HTML.');
+    return;
+  }
+  const { jsPDF } = window.jspdf;
+
+  const sandbox = document.getElementById('pdfSandbox');
+  sandbox.innerHTML = '';
+  const root = document.createElement('div');
+  root.style.fontFamily = 'Arial, sans-serif';
+  root.style.color = '#0E1A2B';
+  root.style.fontSize = '7.4px';
+  root.style.lineHeight = '1.15';
+  root.style.width = '571px';
+  root.style.maxWidth = '571px';
+  root.innerHTML = buildPdfHtml(rec);
+  sandbox.appendChild(root);
+
+  const doc = new jsPDF({ orientation:'portrait', unit:'pt', format:'a4' });
+  const fn = filename || (`Monitoria_${(rec.numero||'') || (rec.sdr||'') || 'arquivo'}_${(rec.dataAtendimento||rec.dataAuditoria||'') || ''}`.replace(/\s+/g,'_').replace(/[^\w\-]/g,'') + '.pdf');
+
+  // Render as a single image and scale to fit ONE A4 page (no cropping)
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const margin = 12;
+  const availW = pageW - margin*2;
+  const availH = pageH - margin*2;
+
+  const canvas = await html2canvas(root, { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollY: 0 });
+  const imgData = canvas.toDataURL('image/png');
+
+  // Fit image within page (preserve aspect ratio)
+  let imgW = availW;
+  let imgH = canvas.height * (imgW / canvas.width);
+  if(imgH > availH){
+    imgH = availH;
+    imgW = canvas.width * (imgH / canvas.height);
+  }
+  const x = (pageW - imgW) / 2;
+  const y = margin;
+
+  doc.addImage(imgData, 'PNG', x, y, imgW, imgH, undefined, 'FAST');
+
+  if(mode==='bloburl'){
+    const blob = doc.output('blob');
+    return URL.createObjectURL(blob);
+  }
+  doc.save(fn);
+}
+
+function buildPdfHtml(rec){
+  const secArr = Array.isArray(rec.secretaria)? rec.secretaria: [];
+  const decArr = Array.isArray(rec.decisor)? rec.decisor: [];
+
+  const isFilledAnswer = (a) => {
+    if(!a) return false;
+    const rawNota = (a.nota!==undefined && a.nota!==null) ? String(a.nota).trim() : '';
+    const obsStr  = (a.obs||'').toString().trim();
+    // Regra: nota "0" significa seção não aplicada (não conta como preenchido)
+    const notaIsFilled = (rawNota !== '' && rawNota !== '0');
+    return (notaIsFilled || obsStr !== '');
+  };
+
+  const sectionHasAnyFilled = (title, arr) => {
+    const qs = (title.includes('Secret') ? QUESTIONS.secretaria : QUESTIONS.decisor) || [];
+    const byId = new Map(arr.map(a=>[a.id,a]));
+    return qs.some(q => isFilledAnswer(byId.get(q.id)));
+  };
+
+  const showSec = sectionHasAnyFilled('Secretária', secArr);
+  const showDec = sectionHasAnyFilled('Decisor', decArr);
+
+  const metaRows = [
+    ['Número', rec.numero||'—'],
+    ['Cliente', rec.cliente||'—'],
+    ['SDR', rec.sdr||'—'],
+    ['Canal', rec.canal||'—'],
+    ['Data auditoria', fmtDateShort(rec.dataAuditoria||'')],
+    ['Data atendimento', fmtDateShort(rec.dataAtendimento||'')],
+    ['Responsável', rec.responsavel||'—'],
+    ['Contato', rec.contato||'—'],
+    ['Data feedback', fmtDateShort(rec.dataFeedback||'')],
+  ];
+
+  if(showSec) metaRows.push(['Secretária (total)', fmtInt(asNumber(rec.totalSecretaria)??0)]);
+  if(showDec) metaRows.push(['Decisor (total)', fmtInt(asNumber(rec.totalDecisor)??0)]);
+
+  const renderSection = (title, total, arr) => {
+    const byId = new Map(arr.map(a=>[a.id,a]));
+    const qs = (title.includes('Secret') ? QUESTIONS.secretaria : QUESTIONS.decisor) || [];
+
+    const rows = qs.map(q=>{
+      const a = byId.get(q.id) || {};
+      const notaVal = (a.nota===0 || a.nota==='0' || (a.nota!==undefined && a.nota!==null && String(a.nota).trim()!=='')) ? String(a.nota).trim() : '';
+      const obsVal  = (a.obs||'').toString().trim();
+      const nota = (notaVal!=='' ? notaVal : '-');
+      const obs  = (obsVal!=='' ? obsVal : '-');
+      return `
+        <tr>
+          <td style="padding:8px 6px; border:1px solid #e6eaf2; vertical-align:top;">${escapeHtml(q.descricao||'')}</td>
+          <td style="padding:8px 6px; border:1px solid #e6eaf2; text-align:center; width:72px;">${escapeHtml(String(q.pontos||''))}</td>
+          <td style="padding:8px 6px; border:1px solid #e6eaf2; text-align:center; width:110px; white-space:nowrap;">${escapeHtml(String(nota))}</td>
+          <td style="padding:8px 6px; border:1px solid #e6eaf2; vertical-align:top;">${escapeHtml(obs)}</td>
+        </tr>`;
+    }).join('');
+
+    return `
+      <h3 style="margin:14px 0 6px; font-size:12px;">${escapeHtml(title)} <span style="font-weight:600; color:#5D6B82;">(Total: ${escapeHtml(String(total))})</span></h3>
+      <table style="width:100%; border-collapse:collapse; font-size:8.8px;">
+        <thead>
+          <tr>
+            <th style="text-align:left; padding:8px 6px; border:1px solid #e6eaf2; background:#f6f8fc;">Descrição</th>
+            <th style="text-align:center; padding:8px 6px; border:1px solid #e6eaf2; background:#f6f8fc;">Pontuação</th>
+            <th style="text-align:center; padding:8px 6px; border:1px solid #e6eaf2; background:#f6f8fc; width:92px;">Nota</th>
+            <th style="text-align:left; padding:8px 6px; border:1px solid #e6eaf2; background:#f6f8fc;">Pontos positivos e oportunidades</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+  };
+
+  const metaTable = metaRows.map(([k,v])=>`<tr><td style="padding:6px 8px; border:1px solid #e6eaf2; background:#f6f8fc; width:160px; font-weight:700;">${escapeHtml(k)}</td><td style="padding:6px 8px; border:1px solid #e6eaf2;">${escapeHtml(String(v))}</td></tr>`).join('');
+
+  return `
+    <style>
+      table{width:100%; border-collapse:collapse;}
+      tr{page-break-inside:avoid; break-inside:avoid;}
+      td,th{word-break:break-word; padding:2px 3px !important; line-height:1.15;}
+    </style>
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+      <div>
+        <div style="font-size:12px; font-weight:800;">Monitoria realizada</div>
+        <div style="font-size:7.4px; color:#5D6B82; margin-top:2px;">Gerado em ${new Intl.DateTimeFormat('pt-BR', { dateStyle:'short', timeStyle:'short' }).format(new Date())}</div>
+      </div>
+      <div style="text-align:right; font-size:7.2px; color:#5D6B82;">${escapeHtml((rec.createdAt||'').slice(0,19).replace('T',' '))}</div>
+    </div>
+
+    <table style="width:100%; border-collapse:collapse; font-size:7.0px; margin-top:8px;">
+      <tbody>${metaTable}</tbody>
+    </table>
+
+    ${showSec ? renderSection('Falado com a secretária / colaborador', fmtInt(asNumber(rec.totalSecretaria)??0), secArr) : ''}
+    ${showDec ? renderSection('Falado com decisor / influenciador', fmtInt(asNumber(rec.totalDecisor)??0), decArr) : ''}
+  `;
+}
+
+function selectViewer(id){
+  const rec = getArchives().find(x=>x.id===id);
+  const meta = document.getElementById("viewerMeta");
+  const body = document.getElementById("viewerBody");
+  const btnEdit = document.getElementById("btnEditarSel");
+  const btnPdf = document.getElementById("btnPdfSel");
+
+  if(!rec){
+    meta.textContent = "Selecione um arquivo para visualizar.";
+    body.textContent = "";
+    btnEdit.disabled = true;
+    btnExp.disabled = true;
+    if(btnPdf) btnPdf.disabled = true;
+    return;
+  }
+
+  meta.textContent = `${rec.sdr || "—"} • ${rec.cliente || "—"} • Atendimento: ${fmtDateShort(rec.dataAtendimento || rec.dataAuditoria || "")}`;
+  body.textContent = '';
+  const wrap = document.getElementById('viewerPdfWrap');
+  const frame = document.getElementById('viewerPdfFrame');
+  if(wrap) wrap.style.display='none';
+  if(frame) frame.src='';
+  exportRecToPdf(rec, {mode:'bloburl'}).then(url=>{
+    if(!url) return;
+    if(wrap){ wrap.style.display='block'; }
+    if(frame){ frame.src = url; }
+  });
+  btnEdit.disabled = state.readonly;
+  btnExp.disabled = false;
+  if(btnPdf) btnPdf.disabled = false;
+
+  btnEdit.onclick = ()=> editArchive(id);
+  btnExp.onclick = ()=> exportOne(id);
+  if(btnPdf) btnPdf.onclick = ()=> exportRecToPdf(rec, {mode:'download'});
+}
+
+function editArchive(id){
+  const rec = getArchives().find(x=>x.id===id);
+  if(!rec) return;
+  goPage("dados");
+  fillForm(rec);
+}
+
+function exportOne(id){
+  const rec = getArchives().find(x=>x.id===id);
+  if(!rec) return;
+  const safe = (rec.numero || "monitoria").replace(/[^a-zA-Z0-9_-]/g,"_");
+  exportRecordsToXlsx([rec], `${safe}_${(rec.createdAt||"").slice(0,10) || "data"}.xlsx`);
+}
+
+function removeOne(id){
+  if(state.readonly) return;
+  if(!confirm("Excluir esta monitoria?")) return;
+  deleteArchive(id);
+  refreshAll();
+  selectViewer(null);
+}
+
+function mergeArchives(base, inc){
+  const map = new Map();
+  for(const r of base) if(r && r.id) map.set(r.id, r);
+  for(const r of inc){
+    if(!r || !r.id) continue;
+    if(!map.has(r.id)) map.set(r.id, r);
+    else{
+      const a = map.get(r.id);
+      const ta = (a.updatedAt||a.createdAt||"");
+      const tb = (r.updatedAt||r.createdAt||"");
+      if(tb > ta) map.set(r.id, r);
+    }
+  }
+  return Array.from(map.values()).sort((a,b)=> (b.createdAt||"").localeCompare(a.createdAt||""));
+}
+
+function exportHtmlSnapshot(){
+  const archives = getArchives();
+  const doc = document.documentElement.outerHTML;
+
+  const logo = (function(){ try{ return localStorage.getItem("mon_logo")||""; }catch(e){ return ""; }})();
+  const payload = { readonly: true, exportedAt: new Date().toISOString(), archives, logo };
+  const tag = `<script id="embeddedData" type="application/json">${escapeHtml(JSON.stringify(payload))}<\/script>`;
+  let out = doc.replace("<body>", "<body data-exported=\"1\">");
+  out = out.replace("</body>", tag + "\n</body>");
+  out = out.replace('<script id="appScript">', '<script>window.__EXPORT_MOBILE_FIX__=true;<\/script>\n<script id="appScript">');
+
+  download("Relatorio_de_monitoria_exportado.html", out);
+}
+
+function refreshAll(){
+  fillFilters();
+  if(state.ui.page==="painel") renderPainel();
+  if(state.ui.page==="arquivos") renderArquivos();
+}
+
+function hookEvents(){
+
+  function handleMultiSelectAll(sel){
+  if(!sel) return;
+  const vals = Array.from(sel.selectedOptions).map(o=>o.value);
+  if(vals.includes('__ALL__') && vals.length>1){
+    // se marcou Todos junto com outros, fica apenas Todos
+    Array.from(sel.options).forEach(o=> o.selected = (o.value==='__ALL__'));
+  }
+  if(!vals.includes('__ALL__') && vals.length===0){
+    // se desmarcou tudo, volta para Todos
+    const o = Array.from(sel.options).find(x=>x.value==='__ALL__');
+    if(o) o.selected=true;
+  }
+}
+
+
+  // Navegação (sem depender de onclick inline – funciona também em ambientes com CSP)
+  const navMap = [
+    ["navHome","home"],
+    ["navPainel","painel"],
+    ["navDados","dados"],
+    ["navArquivos","arquivos"],
+  ];
+  navMap.forEach(([id,page])=>{
+    const b = document.getElementById(id);
+    if (b) b.addEventListener("click", (ev)=>{ ev.preventDefault(); goPage(page); });
+  });
+
+  ["periodSelect","dateStart","dateEnd","sdrSelect","clienteSelect","resumoSort"].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.addEventListener("change", ()=>{
+        if(id==="sdrSelect" || id==="clienteSelect") handleMultiSelectAll(el);
+        if(state.ui.page==="painel") renderPainel();
+      });
+  });
+
+  document.addEventListener("input", (e)=>{
+    const t = e.target;
+    if(t && (t.matches('[data-kind="nota"]') || t.matches('[data-kind="obs"]'))) calcTotals();
+  });
+
+  document.getElementById("btnNovo").addEventListener("click", ()=>{ if(!state.readonly) clearForm(); });
+
+  const _btnPdfDados = document.getElementById("btnPdfDados");
+  if(_btnPdfDados){
+    _btnPdfDados.addEventListener("click", ()=>{
+      const rec = readForm();
+      // exporta o que está preenchido no momento (mesmo sem salvar)
+      exportRecToPdf(rec, {mode:'download'});
+    });
+  }
+
+  document.getElementById("btnSalvar").addEventListener("click", ()=>{
+    if(state.readonly) return;
+    const rec = readForm();
+    if(!rec.sdr){ alert("Preencha o campo SDR."); return; }
+    if(!rec.dataAtendimento && !rec.dataAuditoria){ alert("Preencha ao menos Data do atendimento ou Data da auditoria."); return; }
+    upsertArchive(rec);
+    clearForm();
+    goPage("arquivos");
+    renderArquivos();
+    alert("Salvo! O registro foi movido para a aba Arquivos.");
+  });
+
+  const _btnNova = document.getElementById("btnNovaMonitoria");
+  if(_btnNova) _btnNova.addEventListener("click", ()=>{ goPage("dados"); clearForm(); });
+
+  document.getElementById("btnApagarTudo").addEventListener("click", ()=>{
+    if(state.readonly) return;
+    if(!confirm("Apagar TODAS as monitorias salvas neste navegador?")) return;
+    clearArchives();
+    refreshAll();
+    selectViewer(null);
+  });
+
+  document.getElementById("searchBox").addEventListener("input", ()=> renderArquivos());
+  document.getElementById("sortSelect").addEventListener("change", ()=> renderArquivos());
+
+  const _btnExportXlsx = document.getElementById("btnExportXlsx");
+  if(_btnExportXlsx){
+    _btnExportXlsx.addEventListener("click", ()=>{ exportExcelBase(); });
+  }
+
+  const _importXlsx = document.getElementById("importXlsx");
+  if(_importXlsx) _importXlsx.addEventListener("change", async (e)=>{
+  if(state.readonly){ alert("Arquivo exportado é somente leitura."); e.target.value=""; return; }
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  try{
+    const incoming = await importExcelBase(f);
+    if(!Array.isArray(incoming)) throw new Error("Arquivo inválido.");
+    setArchives(mergeArchives(getArchives(), incoming));
+    refreshAll();
+    alert("Importado com sucesso!");
+  }catch(err){
+    alert("Não foi possível importar: " + (err?.message || err));
+  } finally {
+    e.target.value="";
+  }
+});
+
+  const logoInput = document.getElementById("logoInput");
+  if(logoInput){
+    logoInput.addEventListener("change", async (e)=>{
+      if(state.readonly){ alert("Arquivo exportado é somente leitura."); e.target.value=""; return; }
+      const f = e.target.files && e.target.files[0];
+      if(!f) return;
+      try{
+        const dataUrl = await new Promise((res, rej)=>{
+          const r = new FileReader();
+          r.onload = ()=>res(String(r.result||""));
+          r.onerror = ()=>rej(new Error("Falha ao ler imagem."));
+          r.readAsDataURL(f);
+        });
+        localStorage.setItem("mon_logo", dataUrl);
+        applyLogo(dataUrl);
+      }catch(err){
+        alert("Não foi possível carregar o logo: " + (err?.message || err));
+      } finally {
+        e.target.value="";
+      }
+    });
+  }
+
+  const _btnExportHtml = document.getElementById("btnExportHtml");
+  if(_btnExportHtml) _btnExportHtml.addEventListener("click", ()=> exportHtmlSnapshot());
+}
+
+(function mobileChartFix(){
+  if (!window.__EXPORT_MOBILE_FIX__) return;
+  try{
+    if (window.Chart && Chart.defaults){
+      Chart.defaults.maintainAspectRatio = false;
+      Chart.defaults.responsive = true;
+    }
+  }catch(e){}
+})();
+
+function init(){
+  parseEmbedded();
+  try{ applyLogo(localStorage.getItem("mon_logo")||""); }catch(e){}
+  buildQuestionTable("tblSecretaria","secretaria");
+  buildQuestionTable("tblDecisor","decisor");
+  clearForm();
+  fillFilters();
+  hookEvents();
+  goPage("home");
+}
+window.addEventListener("DOMContentLoaded", init);
+</script>
+
+</body>
+</html>
